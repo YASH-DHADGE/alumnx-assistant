@@ -9,3 +9,6 @@ export default function DashboardPage() {
     </>
   );
 }
+
+// Rendered by the server. As a static page, Amplify sends it without a file type and browsers download it.
+export const getServerSideProps = () => ({ props: {} });

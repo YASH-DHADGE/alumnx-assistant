@@ -46,7 +46,7 @@ const answering = new Set();
 function oneAtATime(req, res, next) {
   if (answering.has(req.userId)) return res.status(409).json({ error: 'Please wait for the current reply.' });
   answering.add(req.userId);
-  res.on('close', () => answering.delete(req.userId));
+  for (const event of ['finish', 'close']) res.once(event, () => answering.delete(req.userId));
   next();
 }
 
@@ -165,7 +165,7 @@ chats.post('/:id/messages', oneAtATime, findChat, checkLimits, async (req, res) 
   });
 });
 
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 0 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 4 * 1024 * 1024, files: 1, fields: 0 } });
 
 chats.post('/:id/resume', oneAtATime, findChat, checkLimits, checkMatchLimit, upload.single('resume'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'Choose a PDF or Word file first.' });

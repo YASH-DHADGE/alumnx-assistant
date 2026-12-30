@@ -199,6 +199,7 @@ export default function App() {
 
   const upload = (file) => {
     setAttaching(false);
+    if (file?.size > 4 * 1024 * 1024) return setError('This file is over 4 MB. Please upload a smaller one.');
     if (file) ask('I uploaded my resume.', 'Reading your resume and checking jobs', (id) => sendResume(id, file));
   };
   const correct = (fields) => ask('I corrected my profile. Please match jobs again.', 'Checking jobs again', (id) => sendProfile(id, fields));
@@ -306,7 +307,7 @@ export default function App() {
           <div className="attach">
             <p>
               <b>Find jobs that suit your resume</b>
-              PDF or Word (.docx), up to 5 MB. The file is not kept. Your email, phone and links are removed before Google Gemini reads it, but the organisers can see the rest.
+              PDF or Word (.docx), up to 4 MB. The file is not kept. Your email, phone and links are removed before Google Gemini reads it, but the organisers can see the rest.
             </p>
             <label className="primary">
               Choose file

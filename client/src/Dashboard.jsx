@@ -1,7 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
 import { getConversation, getDashboard, logIn } from './api.js';
 import { count, day, shortDate, time, usd } from './format.jsx';
-import './dashboard.css';
 
 const RANGES = [[1, 'Today'], [7, 'Last 7 days'], [30, 'Last 30 days']];
 const MOODS = [['happy', 'Happy', '🙂'], ['neutral', 'Neutral', '😐'], ['unhappy', 'Not happy', '🙁']];
@@ -136,7 +135,6 @@ export default function Dashboard() {
   const [open, setOpen] = useState(null);
 
   useEffect(() => {
-    document.title = 'Dashboard · Alumnx Assistant';
     let current = true;
     getDashboard(days).then(
       (result) => { if (current) { setData(result); setError(null); } },

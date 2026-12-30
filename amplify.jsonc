@@ -1,0 +1,13 @@
+{
+  "name": "alumnx-assistant",
+  // The adapter runs "next build" and writes a deployable server to .amplify
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx --yes @aws-amplifygen3/adapter-nextjs@1.1.1",
+    "output_directory": ".amplify"
+  },
+  "env": {
+    "production": {},
+    "preview": {}
+  }
+}

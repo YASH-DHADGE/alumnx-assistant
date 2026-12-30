@@ -81,7 +81,7 @@ export async function connectDb() {
     uri = localServer.getUri('alumnx');
     console.log('Using local MongoDB in .data/mongo');
   }
-  await mongoose.connect(uri);
+  await mongoose.connect(uri, { maxPoolSize: 5, serverSelectionTimeoutMS: 10_000 });
 }
 
 export async function closeDb() {

@@ -8,18 +8,17 @@ A WhatsApp-style chat for Alumnx AI Labs, built for the FDE Talent Hunt. It does
 
 ## Run it
 
-You need Node.js 20 or newer (tested on 22), a Gemini key from Alumnx, and your own MCP link from [alumnx.com/jobs](https://alumnx.com/jobs) ("Connect through MCP").
+You need Node.js 20.9 or newer (tested on 22), a Gemini key from Alumnx, and your own MCP link from [alumnx.com/jobs](https://alumnx.com/jobs) ("Connect through MCP").
 
 ```
 npm install
 cp .env.example .env     # then fill in the key, the MCP link and a dashboard password
-npm run build
-npm start
+npm run dev
 ```
 
-Open http://localhost:4000 for the chat and http://localhost:4000/dashboard for the dashboard.
+Open http://localhost:3000 for the chat and http://localhost:3000/dashboard for the dashboard.
 
-If `MONGODB_URI` is empty, the app runs its own local MongoDB and keeps the data in `.data/`. The first `npm install` downloads it, which can take several minutes. On a server, set `NODE_ENV=production` and a real `MONGODB_URI`, and install with `npm ci --omit=dev`.
+If `MONGODB_URI` is empty, `npm run dev` runs its own local MongoDB and keeps the data in `.data/`. It is downloaded the first time, which can take several minutes. To run it as in production, set `MONGODB_URI` and use `npm run build` and `npm start`.
 
 | Command | What it does |
 |---|---|
@@ -31,7 +30,9 @@ If `MONGODB_URI` is empty, the app runs its own local MongoDB and keeps the data
 
 ### Put it online
 
-`render.yaml` has the settings for [Render](https://render.com): choose New > Blueprint, pick this repository and fill in the four secret values. Any host that runs Node.js works the same way: build with `npm ci --omit=dev && npm run build`, start with `npm start`.
+The live app runs on AWS Amplify. `amplify.jsonc` has the build settings, so Amplify only needs this repository and the variables from `.env.example`. Set the key, the MCP link, the database address and the password as secrets.
+
+Amplify runs Next.js but not a plain Express server. So `pages/api/[...path].js` passes every `/api` request to the Express app in `server/src/app.js`, and `pages/` shows the React screens. `render.yaml` has settings for Render as a second option.
 
 Daily limits are 50 messages and 10 resume matches per browser, and $0.25 in total. Change them with `MESSAGES_PER_DAY`, `MATCHES_PER_DAY` and `DAILY_BUDGET_USD`.
 
@@ -61,7 +62,7 @@ The current charts are in `docs/`. `architecture/` holds my first design, before
 - **"Fresher" on the portal is treated as "not stated".** The portal showed "Fresher" for a Head of Technology job, so trusting it would send senior jobs to freshers.
 - **Matched skills are checked against the resume in code**, so the app never credits a skill the person did not list.
 - **Human ratings and AI guesses are separate fields** and separate charts. An AI guess never replaces a rating.
-- **MongoDB and Express instead of Postgres and FastAPI.** My approved design named those. I changed to the MERN stack to use one language everywhere. The agent design did not change.
+- **MongoDB and Express instead of Postgres and FastAPI.** My approved design named those. I changed to the MERN stack to use one language everywhere. Next.js was added later only to build and host it. The agent design did not change.
 
 ## What I measured (31 December 2026)
 

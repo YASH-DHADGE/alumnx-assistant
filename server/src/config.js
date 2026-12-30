@@ -1,15 +1,13 @@
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 
-export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+export const ROOT = process.cwd(); // every command runs from the project folder
 dotenv.config({ path: path.join(ROOT, '.env'), quiet: true });
 
 const env = process.env;
 
 export const config = {
   production: env.NODE_ENV === 'production',
-  port: Number(env.PORT) || 4000,
   mongoUri: env.MONGODB_URI || '',
   geminiKey: env.GEMINI_FDE_TALENT_HUNT_KEY || '',
   geminiBaseUrl: env.GEMINI_BASE_URL || 'https://fde-talent-hunt-geminikeys.onrender.com',

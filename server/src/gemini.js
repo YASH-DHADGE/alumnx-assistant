@@ -4,7 +4,7 @@ import { Call } from './db.js';
 
 const ai = new GoogleGenAI({
   apiKey: config.geminiKey,
-  httpOptions: { baseUrl: config.geminiBaseUrl, timeout: 90_000 },
+  httpOptions: { baseUrl: config.geminiBaseUrl, timeout: 40_000 },
 });
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -16,7 +16,10 @@ async function waitForSlot() {
     const now = Date.now();
     while (sent.length && now - sent[0] > 60_000) sent.shift();
     if (sent.length < config.requestsPerMinute) return sent.push(now);
-    await sleep(60_000 - (now - sent[0]) + 50);
+    const wait = 60_000 - (now - sent[0]) + 50;
+    // A request may run for 60 seconds on Amplify, so a long wait ends in a clear message instead.
+    if (wait > 20_000) throw new Error('Too many requests to Gemini this minute');
+    await sleep(wait);
   }
 }
 
@@ -29,7 +32,7 @@ async function send(request) {
       const budgetUsed = /budget/i.test(error.message);
       const temporary = [429, 500, 502, 503, 504].includes(error.status);
       if (budgetUsed || !temporary || attempt === 3) throw error;
-      await sleep(error.status === 429 ? 15_000 : attempt * 2_000);
+      await sleep(error.status === 429 ? 8_000 : attempt * 2_000);
     }
   }
 }

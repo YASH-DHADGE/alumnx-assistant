@@ -127,6 +127,9 @@ async function readPage(link) {
   }
 }
 
+/** The full text of one job, for questions about it. Only portal links are opened. */
+export const readJob = async (link) => (JOB_LINK.test(link) ? readPage(link) : null);
+
 export const addPages = (jobs) =>
   Promise.all(
     jobs.map(async (job) => {

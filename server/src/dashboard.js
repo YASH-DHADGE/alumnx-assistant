@@ -42,7 +42,13 @@ dashboard.get('/', async (req, res) => {
   const [messages, calls, unanswered] = await Promise.all([
     Message.find(inRange, 'chatId userId role createdAt rating aiMood questionType matched').sort({ _id: 1 }).lean(),
     Call.find(inRange, 'chatId stage model inputTokens outputTokens costUsd createdAt').sort({ _id: 1 }).lean(),
-    Unanswered.find(inRange).sort({ _id: -1 }).limit(20).lean(),
+    Unanswered.aggregate([
+      { $match: inRange },
+      { $sort: { _id: 1 } },
+      { $group: { _id: { $toLower: '$question' }, question: { $last: '$question' }, at: { $last: '$createdAt' }, times: { $sum: 1 } } },
+      { $sort: { times: -1, at: -1 } },
+      { $limit: 20 },
+    ]),
   ]);
   const questions = messages.filter((message) => message.role === 'user');
   const replies = messages.filter((message) => message.role === 'assistant');
@@ -75,7 +81,7 @@ dashboard.get('/', async (req, res) => {
     ai: countMoods(replies.map((reply) => reply.aiMood)),
     stages: usageOf(calls).stages.sort((a, b) => b.costUsd - a.costUsd),
     daily,
-    unanswered: unanswered.map(({ _id, question, createdAt }) => ({ id: _id, question, at: createdAt })),
+    unanswered: unanswered.map(({ _id, question, at, times }) => ({ id: _id, question, at, times })),
     conversations: chats.map((chat) => {
       const list = messagesByChat.get(String(chat._id));
       return {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { findUnsupported } from '../src/check.js';
-import { chunks, knowledgeText } from '../src/knowledge.js';
+import { chunks, knowledgeText, overviews } from '../src/knowledge.js';
 
 const find = (heading) => chunks.find((chunk) => chunk.heading.endsWith(heading));
 
@@ -30,4 +30,23 @@ test('details from the source are accepted', () => {
 test('invented prices, links, emails and phone numbers are caught', () => {
   const reply = 'Pay ₹9,999 at www.alumnx-offers.com, or alumnx.com/discount, email sales@alumnx.com or call +91 90000 00000.';
   assert.equal(findUnsupported(reply, knowledgeText).length, 5);
+});
+
+test('a total is accepted only when it can be worked out', () => {
+  assert.deepEqual(findUnsupported('For 3 people it is ₹60,180.', knowledgeText, 'total for 3 people on standard?'), []);
+  assert.deepEqual(findUnsupported('For 3 people it is ₹60,000.', knowledgeText, 'total for 3 people on standard?'), ['₹60,000']);
+  assert.deepEqual(findUnsupported('That is ₹60,180.', knowledgeText, 'what is the total?'), ['₹60,180']);
+});
+
+test('offers that are not in the source are caught', () => {
+  for (const reply of ['The AI FDE Accelerator is free today.', 'It is free of cost.', 'Accelerator aaj free hai.', 'You get 50% off.', 'Yes, a 20 % discount applies.']) {
+    assert.equal(findUnsupported(reply, knowledgeText).length, 1, reply);
+  }
+  assert.deepEqual(findUnsupported('It is not free. Feel free to ask. You are free to join the group.', knowledgeText), []);
+});
+
+test('the two overview sections are found and hold the dates', () => {
+  assert.equal(overviews.length, 2);
+  assert.match(overviews[0].text, /18 Jan/);
+  assert.match(overviews[1].text, /3 Jan 2027/);
 });

@@ -27,6 +27,21 @@ export const isRemote = (job) => job.mode === 'remote' || job.locations.some((pl
 export const inCity = (job, city) => Boolean(city) && job.locations.some((place) => cityKey(place) === cityKey(city));
 export const inCountry = (job, country) => !job.locations.length || job.locations.some((place) => place.toLowerCase().includes(country.toLowerCase()));
 
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+/** The portal keeps listing walk-in drives after their date, such as "Walk-in Drive (12 Dec)". */
+export function isOver(job, now = new Date()) {
+  if (!/walk-?\s?in|drive|hiring event/i.test(job.title)) return false;
+  const names = MONTHS.join('|');
+  const [, day, month] = job.title.match(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(${names})`, 'i')) ?? [];
+  if (!day) return false;
+  const posted = new Date(job.posted ?? now);
+  const date = new Date(Date.UTC(posted.getUTCFullYear(), MONTHS.indexOf(month.toLowerCase()), Number(day) + 1));
+  // A drive posted in December for January is next year's.
+  if (posted - date > 180 * 24 * 60 * 60 * 1000) date.setUTCFullYear(date.getUTCFullYear() + 1);
+  return date <= now;
+}
+
 /** The rules that decide whether a job is shown. Returns the reason for dropping it, or null to keep it. */
 export function dropReason(job, profile) {
   if (!profile.abroad && !inCountry(job, profile.country)) return 'abroad';
@@ -40,11 +55,20 @@ export function dropReason(job, profile) {
   return null;
 }
 
-/** Same kind of role first, then skills matched (same city or remote counts as one more), then newest. */
+/**
+ * One point for each matched skill, 2 for the same kind of role, 1 for the same city or remote work,
+ * and 1 for a starter job if the person is starting out. One point less if more is missing than matched.
+ * Equal points: more matched skills first, then newest.
+ */
 export function sortJobs(jobs, profile) {
-  const score = (job) => job.matched.length + (inCity(job, profile.city) || isRemote(job) ? 1 : 0);
+  const score = (job) =>
+    job.matched.length +
+    (job.fit === 'same' ? 2 : 0) +
+    (inCity(job, profile.city) || isRemote(job) ? 1 : 0) +
+    (profile.years < 1 && ['internship', 'entry'].includes(job.level) ? 1 : 0) -
+    ((job.missing?.length ?? 0) > job.matched.length ? 1 : 0);
   return jobs.toSorted(
-    (a, b) => (b.fit === 'same') - (a.fit === 'same') || score(b) - score(a) || new Date(b.posted ?? 0) - new Date(a.posted ?? 0),
+    (a, b) => score(b) - score(a) || b.matched.length - a.matched.length || new Date(b.posted ?? 0) - new Date(a.posted ?? 0),
   );
 }
 
@@ -143,7 +167,7 @@ export async function matchJobs(meta, profile) {
   const [byResume, ...byTitle] = lists.map((list) => list.map((job) => found[rank.get(job.link)]).filter((job) => !dropReason(job, profile)));
   const picked = mergeByLink([byResume.slice(0, 15), ...byTitle.map((list) => list.slice(0, 8)), byResume]).slice(0, config.jobsToRead);
 
-  const jobs = await addPages(picked);
+  const jobs = (await addPages(picked)).filter((job) => !isOver(job));
   const batches = [];
   for (let i = 0; i < jobs.length; i += config.jobsPerRequest) batches.push(jobs.slice(i, i + config.jobsPerRequest));
   const read = (await Promise.all(batches.map((batch) => readListings(meta, batch, profile)))).flat();
@@ -159,6 +183,8 @@ export async function searchJobs({ words, city, years }) {
   const suits = (job) => {
     if (city && !inCity(job, city) && !(/remote/i.test(city) && isRemote(job))) return false;
     if (!city && !inCountry(job, profile.country)) return false;
+    // Search results do not say what level a job is, except in the title.
+    if (years >= 1 && has(job.title, 'intern') && !has(words, 'intern')) return false;
     return years == null || !dropReason(job, { ...profile, years });
   };
   let wanted = (await searchByKeyword(words, 100)).filter(suits);
@@ -169,9 +195,12 @@ export async function searchJobs({ words, city, years }) {
   const relevance = (job) =>
     inTitle(job) +
     (terms.every((term) => has(`${job.title} ${job.skills.join(' ')} ${job.description}`, term)) ? 1 : 0);
-  const ranked = (await addPages(wanted.sort((a, b) => inTitle(b) - inTitle(a)).slice(0, 20)))
+  const read = (await addPages(wanted.sort((a, b) => inTitle(b) - inTitle(a)).slice(0, 20))).filter((job) => !isOver(job));
+  // "Microsoft" as a company should not bring jobs elsewhere that use Microsoft tools.
+  const atCompany = read.filter((job) => has(job.company, words));
+  const ranked = (atCompany.length ? atCompany.map((job) => ({ ...job, atCompany: true })) : read)
     .map((job) => ({ job, points: relevance(job) }))
-    .filter(({ job, points }) => points > 0 || !job.description)
+    .filter(({ job, points }) => points > 0 || job.atCompany || !job.description)
     .sort((a, b) => b.points - a.points);
   return { found: ranked.length, jobs: ranked.slice(0, 5).map(({ job }) => card(job)) };
 }

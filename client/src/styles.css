@@ -42,7 +42,7 @@ main > header :focus-visible { outline-color: #fff; }
 .back { display: none; margin-left: -10px; }
 .avatar { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 50%; background: #fff; color: var(--bar); font-weight: 700; font-size: 18px; }
 .who { flex: 1; min-width: 0; }
-.who h2 { font-size: 16px; }
+.who h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
 .who p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: #cfe5df; }
 .total { padding: 4px 10px; border-radius: 8px; text-align: right; font-variant-numeric: tabular-nums; line-height: 1.25; }
 .total:hover { background: rgb(255 255 255 / .12); }
@@ -80,7 +80,8 @@ main > header :focus-visible { outline-color: #fff; }
 .welcome button { padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px; text-align: left; }
 .welcome button:hover:not(:disabled) { border-color: var(--accent); background: #f1f8f6; }
 
-.typing { display: flex; gap: 5px; padding: 14px; }
+.typing { display: flex; align-items: center; gap: 5px; padding: 14px; }
+.typing span { margin-right: 6px; color: var(--muted); font-size: 14px; }
 .typing i { width: 7px; height: 7px; border-radius: 50%; background: #8b9a95; animation: blink 1.2s infinite; }
 .typing i:nth-child(2) { animation-delay: .2s; }
 .typing i:nth-child(3) { animation-delay: .4s; }
@@ -139,6 +140,11 @@ main > header :focus-visible { outline-color: #fff; }
   .show-list aside { display: flex; }
   .show-list main { display: none; }
   .back { display: grid; }
+  main > header { gap: 8px; padding: 0 8px; }
+  .avatar { width: 34px; height: 34px; font-size: 16px; }
+  .total { padding: 4px 6px; }
   .composer textarea, .profile input, .profile textarea { font-size: 16px; }
   .bubble { max-width: 94%; }
 }
+.rating button, .cost, .bubble footer time { white-space: nowrap; }
+.bubble footer { flex-wrap: wrap; }

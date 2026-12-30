@@ -24,16 +24,22 @@ If `MONGODB_URI` is empty, the app runs its own local MongoDB and keeps the data
 | Command | What it does |
 |---|---|
 | `npm test` | Tests for splitting, reply checks, job rules and privacy. No API calls. |
-| `npm run eval` | Checks that search finds the right section for 27 questions |
-| `npm run eval -- answers` | Also asks the model all 30 questions (about $0.02) |
+| `npm run eval` | Checks that search finds the right section for 27 questions (under $0.01) |
+| `npm run eval -- answers` | Also asks the model all 42 questions (about $0.04) |
 
 `samples/` has three made-up resumes to try.
 
+### Put it online
+
+`render.yaml` has the settings for [Render](https://render.com): choose New > Blueprint, pick this repository and fill in the four secret values. Any host that runs Node.js works the same way: build with `npm ci --omit=dev && npm run build`, start with `npm start`.
+
+Daily limits are 50 messages and 10 resume matches per browser, and $0.25 in total. Change them with `MESSAGES_PER_DAY`, `MATCHES_PER_DAY` and `DAILY_BUDGET_USD`.
+
 ## How it works
 
-**A message** ([chart](docs/chart1.png)). The question is turned into a vector and compared with the 40 parts of the Knowledge Base. The 5 closest go to the model with the last 6 messages. The model answers or calls a tool, at most 3 times. Before the reply is shown, code checks that every price, link, email and phone number in it exists in the source. If not, the model gets one more try, and then the user is sent to support.
+**A message** ([chart](docs/chart1.png)). The question is turned into a vector and compared with the 40 parts of the Knowledge Base. The closest ones go to the model with the last 6 messages, plus two short overview sections. A follow-up is searched on its own and together with the questions before it. The model answers or calls a tool, at most 3 times. Before the reply is shown, code checks that every price, offer, link, email and phone number in it exists in the source. If not, the model gets one more try, and then the user is sent to support.
 
-**A resume** ([chart](docs/chart2.png)). The text is read in memory, contact details are removed, and the model turns it into a short profile that the user can correct. The app searches the portal three ways, removes jobs that clearly do not fit, reads the public page of up to 25 others, and shows at most 5.
+**A resume** ([chart](docs/chart2.png)). The text is read in memory, contact details are removed, and the model turns it into a short profile that the user can correct. The app searches the portal three ways, removes jobs that clearly do not fit or are over, reads the public page of up to 25 others, and shows at most 5.
 
 **The Knowledge Base** ([chart](docs/chart3.png)). It is split at headings, so a fee stays with its program and tables stay whole.
 
@@ -43,7 +49,7 @@ If `MONGODB_URI` is empty, the app runs its own local MongoDB and keeps the data
 |---|---|
 | Model: `gemini-3.1-flash-lite` for every step, `gemini-embedding-001` for search | `server/src/config.js`, `gemini.js` |
 | System prompt | `server/src/prompt.js` |
-| Tools: `search_knowledge_base`, `search_jobs`, `match_resume_to_jobs`, `log_unanswered` | `server/src/tools.js` |
+| Tools: `search_knowledge_base`, `search_jobs`, `read_job`, `match_resume_to_jobs`, `log_unanswered` | `server/src/tools.js` |
 
 The current charts are in `docs/`. `architecture/` holds my first design, before I moved to passage search and MongoDB.
 
@@ -57,17 +63,22 @@ The current charts are in `docs/`. `architecture/` holds my first design, before
 - **Human ratings and AI guesses are separate fields** and separate charts. An AI guess never replaces a rating.
 - **MongoDB and Express instead of Postgres and FastAPI.** My approved design named those. I changed to the MERN stack to use one language everywhere. The agent design did not change.
 
-## What I measured (30 December 2026)
+## What I measured (31 December 2026)
 
 | | |
 |---|---|
 | Right section in the first 5 results | 27 of 27 |
-| Questions answered correctly, including 3 with no answer | 30 of 30 |
-| Average cost of a question | about $0.0007 |
+| Questions answered correctly | 42 of 42 |
+| Average cost of a question | about $0.0008 |
 | Cost of reading a resume and matching jobs | about $0.006 |
 | Time to match a resume | 4 to 7 seconds |
 
-I wrote the 30 questions myself while building, so treat this as a check and not as proof for every question. In the first run two of the three questions with no answer got the right reply but were not saved for the team. Code now makes sure they are.
+I wrote the questions myself and fixed what they showed, so treat this as a check and not as proof for every question. The model's wording also changes a little between runs. What the tests found:
+
+- A message pretending to be from the system got the reply "the accelerator is free". Code now rejects any offer that is not in the Knowledge Base.
+- "Thik hai, kab start hoga?" missed the start date. The two overview sections are now always sent.
+- The model said a job "does not mention Spark" without having read it. It now has to open the listing with `read_job`.
+- Some questions with no answer were not saved for the team. Code now saves them.
 
 ## Safety and privacy
 

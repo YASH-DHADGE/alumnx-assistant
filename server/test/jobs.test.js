@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { combine, dropReason, sortJobs, uniqueBy, yearsText } from '../src/matching.js';
+import { combine, dropReason, isOver, sortJobs, uniqueBy, yearsText } from '../src/matching.js';
 import { mergeByLink, parseJobs, parseYears } from '../src/portal.js';
 import { cleanProfile, removeContacts } from '../src/resume.js';
 
@@ -83,8 +83,24 @@ test('a reason that credits a skill the person lacks is replaced', () => {
   assert.equal(combine(listing, { ...item, reason: 'You bring Python.' }, profile).reason, 'You bring Python.');
 });
 
-test('same role comes first, then skills with a bonus for the same city', () => {
-  const sorted = sortJobs([job({ title: 'related', fit: 'related', matched: ['a', 'b', 'c', 'd'] }), job({ title: 'two skills', matched: ['a', 'b'] }), job({ title: 'local', matched: ['a', 'b'], locations: ['Hyderabad, India'] })], profile);
+test('drives that are over are left out', () => {
+  const now = new Date('2026-12-31T06:00:00Z');
+  const drive = (title, posted) => isOver({ title, posted }, now);
+  assert.equal(drive('Wipro Walk-in Drive (12 Dec) – Python', '2026-12-10'), true);
+  assert.equal(drive('Walk-in Drive (31 Dec)', '2026-12-20'), false, 'today still counts');
+  assert.equal(drive('Walk-in Drive (9th January)', '2026-12-28'), false);
+  assert.equal(drive('Walk-in Drive', '2026-12-10'), false);
+  assert.equal(drive('AI Engineer, batch of 12 Dec', '2026-12-10'), false);
+});
+
+test('starter jobs rise for freshers, and jobs that need much more fall', () => {
+  const close = job({ title: 'intern', fit: 'related', level: 'internship', matched: ['a', 'b', 'c'], missing: ['x', 'y'] });
+  const far = job({ title: 'far', level: 'entry', matched: ['a', 'b'], missing: ['w', 'x', 'y', 'z'] });
+  assert.deepEqual(sortJobs([far, close], { ...profile, years: 0 }).map((j) => j.title), ['intern', 'far']);
+});
+
+test('same role counts as two skills, the same city as one', () => {
+  const sorted = sortJobs([job({ title: 'related', fit: 'related', matched: ['a', 'b', 'c'] }), job({ title: 'two skills', matched: ['a', 'b'] }), job({ title: 'local', matched: ['a', 'b'], locations: ['Hyderabad, India'] })], profile);
   assert.deepEqual(sorted.map((j) => j.title), ['local', 'two skills', 'related']);
 });
 

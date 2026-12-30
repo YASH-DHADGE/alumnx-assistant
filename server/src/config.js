@@ -18,12 +18,13 @@ export const config = {
   chatModel: env.CHAT_MODEL || 'gemini-3.1-flash-lite',
   embedModel: env.EMBED_MODEL || 'gemini-embedding-001',
 
-  messagesPerDay: Number(env.MESSAGES_PER_DAY) || 30,
-  matchesPerDay: Number(env.MATCHES_PER_DAY) || 6, // resume matching costs about ten times more than a question
-  dailyBudgetUsd: Number(env.DAILY_BUDGET_USD) || 0.15,
+  messagesPerDay: Number(env.MESSAGES_PER_DAY) || 50,
+  matchesPerDay: Number(env.MATCHES_PER_DAY) || 10, // resume matching costs about ten times more than a question
+  dailyBudgetUsd: Number(env.DAILY_BUDGET_USD) || 0.25,
   requestsPerMinute: 28, // the Alumnx key allows 30
   historyMessages: 6,
   passages: 5,
+  passagesInChat: 6, // follow-ups are searched alone and with the question before
   toolRounds: 3,
   jobsToRead: 25,
   jobsPerRequest: 7,

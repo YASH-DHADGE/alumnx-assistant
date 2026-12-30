@@ -10,6 +10,8 @@ const moodName = Object.fromEntries(MOODS.map(([key, name, face]) => [key, `${fa
 const sum = (list) => list.reduce((total, n) => total + n, 0);
 const percent = (part, whole) => (whole ? `${Math.round((part / whole) * 100)}%` : '–');
 
+const plural = (n, word) => `${count(n)} ${word}${n === 1 ? '' : 's'}`;
+
 function Tile({ label, value, note }) {
   return <div className="tile"><p>{label}</p><strong>{value}</strong><small>{note}</small></div>;
 }
@@ -164,7 +166,7 @@ export default function Dashboard() {
       {data && (
         <main>
           <section className="tiles" aria-label="Totals">
-            <Tile label="Questions" value={count(totals.questions)} note={`${count(totals.chats)} chats, ${count(totals.visitors)} visitors`} />
+            <Tile label="Questions" value={count(totals.questions)} note={`${plural(totals.chats, 'chat')}, ${plural(totals.visitors, 'visitor')}`} />
             <Tile label="Rated happy by users" value={percent(data.human.happy, rated)} note={`${rated} human ${rated === 1 ? 'rating' : 'ratings'}`} />
             <Tile label="Total cost" value={usd(totals.costUsd)} note={totals.questions ? `${usd(totals.costUsd / totals.questions)} per question` : 'No questions yet'} />
             <Tile label="Tokens" value={count(totals.inputTokens + totals.outputTokens)} note={`${count(totals.inputTokens)} in, ${count(totals.outputTokens)} out`} />
@@ -175,7 +177,7 @@ export default function Dashboard() {
             <h2>How users feel</h2>
             <div className="two">
               <Feedback source="human" title="Ratings chosen by users" note="From the buttons under each reply." counts={data.human} />
-              <Feedback source="ai" title="Mood estimated by AI" note={`Judged from the conversation for ${replies} replies. Never replaces a human rating.`} counts={data.ai} />
+              <Feedback source="ai" title="Mood estimated by AI" note={`Judged from the conversation for ${replies} ${replies === 1 ? 'reply' : 'replies'}. Never replaces a human rating.`} counts={data.ai} />
             </div>
           </section>
 
@@ -201,7 +203,7 @@ export default function Dashboard() {
           <section className="wide">
             <h2>Questions the Knowledge Base could not answer</h2>
             {data.unanswered.length ? (
-              <ul className="unanswered">{data.unanswered.map((item) => <li key={item.id}>{item.question}<time>{day(item.at)}</time></li>)}</ul>
+              <ul className="unanswered">{data.unanswered.map((item) => <li key={item.id}><span>{item.question}{item.times > 1 && <small> asked {item.times} times</small>}</span><time>{day(item.at)}</time></li>)}</ul>
             ) : <p className="none">None in this period.</p>}
           </section>
 

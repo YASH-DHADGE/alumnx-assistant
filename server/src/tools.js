@@ -2,13 +2,13 @@ import { config } from './config.js';
 import { Message, Profile, Unanswered } from './db.js';
 import { searchKnowledge } from './knowledge.js';
 import { matchJobs, searchJobs } from './matching.js';
-import { PortalError } from './portal.js';
+import { PortalError, readJob } from './portal.js';
 import { startOfToday } from './time.js';
 
 export const canMatchToday = async (userId) =>
   (await Message.countDocuments({ userId, matched: true, createdAt: { $gte: startOfToday() } })) < config.matchesPerDay;
 
-const CARDS_NOTE = 'The app shows these jobs as cards with links right below your reply. Write one or two short lines to introduce them. Do not list the jobs, and do not give any link.';
+const CARDS_NOTE = 'The app shows these jobs as cards with links right below your reply. Write one or two short lines to introduce them. Do not list the jobs, and do not give any link, not even alumnx.com/jobs.';
 const forModel = (jobs) => jobs.map(({ title, company, place, experience }) => ({ title, company, place, experience }));
 
 /**
@@ -31,9 +31,9 @@ export const tools = [
   },
   {
     name: 'search_jobs',
-    when: 'when the user asks for jobs by role, skill or company. Add the city or years of experience only if the user says them.',
+    when: 'when the user asks for jobs by role, skill or company. Add the city or years of experience only if the user says them. If they ask for jobs "for me" and USER PROFILE is present, use its years.',
     parameters: {
-      words: { type: 'string', description: 'One or two words as they appear in a job title, such as "React", "Data Analyst" or "AI Engineer"' },
+      words: { type: 'string', description: 'One or two words as they appear in a job title, such as "React", "Data Analyst" or "AI Engineer", or a company name' },
       city: { type: 'string', description: 'A city, or "remote"' },
       years: { type: 'number', description: 'Years of experience the user has. 0 for freshers.' },
     },
@@ -56,6 +56,17 @@ export const tools = [
       const { jobs, read } = await matchJobs(meta, profile.data);
       if (!jobs.length) return { result: { read, shown: [], note: 'No good match today. Say so and suggest alumnx.com/jobs.' }, matched: true };
       return { result: { read, shown: forModel(jobs), note: CARDS_NOTE }, jobs, matched: true };
+    },
+  },
+  {
+    name: 'read_job',
+    when: 'when the user asks what a job in JOBS SHOWN involves or needs, or wants to compare or prepare for jobs there. Call it once for each job, at most 3.',
+    parameters: { link: { type: 'string', description: 'The link of the job, copied from JOBS SHOWN' } },
+    required: ['link'],
+    async run({ link }) {
+      const page = await readJob(link);
+      if (!page?.description) return { result: { error: 'The job page could not be read. Say so and give its link.' } };
+      return { result: { link, company: page.company, listing: page.description.slice(0, 4000) } };
     },
   },
   {

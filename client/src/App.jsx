@@ -174,7 +174,7 @@ export default function App() {
     if (waiting || loading) return;
     const id = chat?.id ?? null;
     setError('');
-    setWaiting({ role: 'user', text, status, at: Date.now(), chatId: id });
+    setWaiting({ role: 'user', kind: status === 'typing…' ? 'text' : 'resume', text, status, at: Date.now(), chatId: id });
     try {
       const result = await request(id);
       setChats((list) => [result.chat, ...list.filter((item) => item.id !== result.chat.id)]);
@@ -199,9 +199,9 @@ export default function App() {
 
   const upload = (file) => {
     setAttaching(false);
-    if (file) ask('I uploaded my resume.', 'reading your resume and checking jobs…', (id) => sendResume(id, file));
+    if (file) ask('I uploaded my resume.', 'Reading your resume and checking jobs', (id) => sendResume(id, file));
   };
-  const correct = (fields) => ask('I corrected my profile. Please match jobs again.', 'checking jobs again…', (id) => sendProfile(id, fields));
+  const correct = (fields) => ask('I corrected my profile. Please match jobs again.', 'Checking jobs again', (id) => sendProfile(id, fields));
 
   async function removeProfile() {
     try {
@@ -254,7 +254,7 @@ export default function App() {
           <div className="avatar" aria-hidden="true">A</div>
           <div className="who">
             <h2>Alumnx Assistant</h2>
-            <p aria-live="polite">{pending ? pending.status : 'Programs, careers and jobs'}</p>
+            <p aria-live="polite">{pending ? pending.status : 'Programs and jobs'}</p>
           </div>
           {chat?.usage && (
             <>
@@ -295,7 +295,7 @@ export default function App() {
           {pending && (
             <>
               <div className="row"><Message message={pending} /></div>
-              <div className="row"><div className="bubble theirs typing" aria-hidden="true"><i /><i /><i /></div></div>
+              <div className="row"><div className="bubble theirs typing" aria-hidden="true">{pending.kind !== 'text' && <span>{pending.status}</span>}<i /><i /><i /></div></div>
             </>
           )}
           <div ref={end} />

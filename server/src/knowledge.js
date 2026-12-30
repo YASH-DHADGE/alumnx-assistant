@@ -50,6 +50,9 @@ export function splitIntoChunks(markdown) {
   return chunks;
 }
 
+/** Short sections with the dates people ask for most. Always sent, because a follow-up like "when does it start?" can miss them. */
+const OVERVIEWS = ['3. Our programs and curriculum > 3.1 AI FDE Accelerator', '6. FDE Talent Hunt'];
+
 export function cosine(a, b) {
   let dot = 0;
   let sizeA = 0;
@@ -66,6 +69,7 @@ export const knowledgeText = fs
   .readFileSync(path.join(ROOT, 'server/data/knowledge-base.md'), 'utf8')
   .replaceAll('\\', '');
 export const chunks = splitIntoChunks(knowledgeText);
+export const overviews = chunks.filter((chunk) => OVERVIEWS.includes(chunk.heading)).map(({ heading, text }) => ({ heading, text }));
 
 /** Embeds the chunks once. They are embedded again only if the document or model changes. */
 export async function loadKnowledge() {
@@ -81,10 +85,13 @@ export async function loadKnowledge() {
   chunks.forEach((chunk, i) => (chunk.vector = saved.vectors[i]));
 }
 
-export async function searchKnowledge(meta, question) {
-  const [vector] = await embed({ ...meta, stage: 'Find passages' }, [question], 'RETRIEVAL_QUERY');
-  return chunks
-    .map((chunk) => ({ heading: chunk.heading, text: chunk.text, score: cosine(vector, chunk.vector) }))
-    .sort((a, b) => b.score - a.score)
-    .slice(0, config.passages);
+/** Finds the closest passages. With two ways of asking, takes the best of each in turn. */
+export async function searchKnowledge(meta, ...questions) {
+  const asked = [...new Set(questions)];
+  const vectors = await embed({ ...meta, stage: 'Find passages' }, asked, 'RETRIEVAL_QUERY');
+  const lists = vectors.map((vector) => chunks.map((chunk) => ({ chunk, score: cosine(vector, chunk.vector) })).sort((a, b) => b.score - a.score));
+  const best = new Set();
+  const limit = asked.length > 1 ? config.passagesInChat : config.passages;
+  for (let i = 0; best.size < limit; i++) for (const list of lists) if (best.size < limit) best.add(list[i].chunk);
+  return [...best].map(({ heading, text }) => ({ heading, text }));
 }

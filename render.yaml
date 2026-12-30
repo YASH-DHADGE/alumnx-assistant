@@ -1,0 +1,23 @@
+# Render settings: New > Blueprint, pick this repository, then fill in the values marked sync: false.
+services:
+  - type: web
+    name: alumnx-assistant
+    runtime: node
+    plan: starter # the free plan sleeps, so the first visit would be slow
+    region: singapore
+    buildCommand: npm ci --omit=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22
+      - key: GEMINI_FDE_TALENT_HUNT_KEY
+        sync: false
+      - key: ALUMNX_MCP_URL
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: DASHBOARD_PASSWORD
+        sync: false
